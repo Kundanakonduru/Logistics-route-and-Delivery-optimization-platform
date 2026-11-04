@@ -4,11 +4,6 @@ A Flask-based logistics management web application that helps companies
 submit delivery requests and allows administrators to review requests,
 assign available vehicles and drivers, and manage delivery progress.
 
-> **Project status:** This repository implements delivery request
-> management, resource assignment, and status tracking. Automatic route
-> optimization / live GPS navigation is not currently implemented; those
-> are possible future enhancements.
-
 ## Business Problem
 
 Logistics teams need a single place to manage company delivery requests,
@@ -287,9 +282,6 @@ The application includes server-side checks such as:
 -   Add delivery analytics, fleet utilization, and performance reports.
 -   Migrate to PostgreSQL for production deployment.
 
-## Project Objective
+## Conclusion
 
-The objective of LogiRoute is to demonstrate an end-to-end logistics
-workflow---from company delivery request creation to administrator
-review, vehicle/driver assignment, and delivery status updates---while
-providing a foundation for future route optimization features.
+LogiRoute is a logistics management platform designed to simplify delivery operations and improve efficiency. It allows companies to create delivery requests and track their status, while administrators manage vehicles, drivers, and delivery assignments. The system provides role-based access and centralized delivery management using Flask, Python, SQLite, HTML, CSS, and Jinja2. It improves coordination, transparency, and resource utilization. Future enhancements include automated route optimization, GPS tracking, and map integration to make logistics operations smarter and more efficient.
