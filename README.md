@@ -4,6 +4,11 @@ A Flask-based logistics management web application that helps companies
 submit delivery requests and allows administrators to review requests,
 assign available vehicles and drivers, and manage delivery progress.
 
+> **Project status:** This repository implements delivery request
+> management, resource assignment, and status tracking. Automatic route
+> optimization / live GPS navigation is not currently implemented; those
+> are possible future enhancements.
+
 ## Business Problem
 
 Logistics teams need a single place to manage company delivery requests,
@@ -82,7 +87,7 @@ Delivered / Cancelled
   Component            Technology
   -------------------- -------------------------------------------
   Backend              Python, Flask
-  Database             SQLite
+  Database             PostgreSQL
   Authentication       Flask sessions, Werkzeug password hashing
   Frontend             HTML, CSS, Jinja2 templates
   Styling              CSS, Bootstrap-compatible classes
@@ -90,7 +95,7 @@ Delivered / Cancelled
 
 ## Database Design
 
-The application initializes and updates its SQLite database using
+The application initializes and updates its PostgreSQL database using
 `init_db()` in `app.py`.
 
   -----------------------------------------------------------------------
@@ -129,7 +134,8 @@ Logistics route & Delivery Optimization Platform/
 ├── create_driver.py
 ├── mail.py
 ├── requirements.txt
-├── database.db
+├── db.py
+├── migrate_data.py
 ├── static/
 │   ├── auth.css
 │   ├── login.css
@@ -213,9 +219,13 @@ Open:
 http://127.0.0.1:5000
 ```
 
-The application uses SQLite. `init_db()` creates missing tables and adds
-newer delivery-request columns where necessary. **Back up `database.db`
-before making database changes.**
+The application uses PostgreSQL. `init_db()` creates any missing tables.
+
+1. Create a database named `logistics`.
+2. Copy `.env.example` to `.env` and set your password.
+3. Run `pip install -r requirements.txt`.
+4. Optional: run `python migrate_data.py` once to copy old data from `database.db`.
+5. Run `python app.py`.
 
 ## Demo / Account Setup
 
@@ -244,7 +254,7 @@ The application includes server-side checks such as:
 
 ## Design Choices
 
--   **SQLite:** Simple local database setup for a student project and
+-   **PostgreSQL:** Relational database used for a student project and
     demonstration.
 -   **Flask:** Lightweight backend with routes and Jinja templates.
 -   **Role-based access:** Company and administrator workflows are
@@ -265,7 +275,7 @@ The application includes server-side checks such as:
     routing integration is not included.
 -   No live GPS tracking or driver mobile application.
 -   No real-time notifications or dispatch messaging.
--   SQLite is suitable for local/demo use; a production deployment would
+-   The setup is intended for local/demo use; a production deployment would
     typically use PostgreSQL or another managed database.
 -   Email/password-reset functionality requires correct email/SMTP
     configuration.
@@ -282,6 +292,9 @@ The application includes server-side checks such as:
 -   Add delivery analytics, fleet utilization, and performance reports.
 -   Migrate to PostgreSQL for production deployment.
 
-## Conclusion
+## Project Objective
 
-LogiRoute is a logistics management platform designed to simplify delivery operations and improve efficiency. It allows companies to create delivery requests and track their status, while administrators manage vehicles, drivers, and delivery assignments. The system provides role-based access and centralized delivery management using Flask, Python, SQLite, HTML, CSS, and Jinja2. It improves coordination, transparency, and resource utilization. Future enhancements include automated route optimization, GPS tracking, and map integration to make logistics operations smarter and more efficient.
+The objective of LogiRoute is to demonstrate an end-to-end logistics
+workflow---from company delivery request creation to administrator
+review, vehicle/driver assignment, and delivery status updates---while
+providing a foundation for future route optimization features.

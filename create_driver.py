@@ -1,5 +1,6 @@
-import sqlite3
-from app import DATABASE, init_db
+import psycopg
+from app import init_db
+from db import get_db
 
 
 def create_driver():
@@ -18,13 +19,13 @@ def create_driver():
         return
 
     try:
-        with sqlite3.connect(DATABASE) as db:
+        with get_db() as db:
             db.execute("""
                 INSERT INTO drivers (
                     name, phone, license_number,
                     license_category, current_location, status
                 )
-                VALUES (?, ?, ?, ?, ?, 'Available')
+                VALUES (%s, %s, %s, %s, %s, 'Available')
             """, (
                 name, phone, license_number,
                 license_category, current_location
@@ -33,10 +34,10 @@ def create_driver():
         print("\nDriver added successfully!")
         print("Status: Available")
 
-    except sqlite3.IntegrityError:
+    except psycopg.IntegrityError:
         print("Error: This license number already exists.")
 
-    except sqlite3.Error as error:
+    except psycopg.Error as error:
         print("Database error:", error)
 
 

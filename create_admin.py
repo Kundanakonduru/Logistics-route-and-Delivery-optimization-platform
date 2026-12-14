@@ -1,8 +1,9 @@
-import sqlite3
+import psycopg
 import getpass
 
 from werkzeug.security import generate_password_hash
-from app import DATABASE, init_db
+from app import init_db
+from db import get_db
 
 
 def create_admin():
@@ -41,7 +42,7 @@ def create_admin():
     password_hash = generate_password_hash(password)
 
     try:
-        with sqlite3.connect(DATABASE) as db:
+        with get_db() as db:
 
             db.execute("""
                 INSERT INTO accounts (
@@ -50,7 +51,7 @@ def create_admin():
                     password_hash,
                     role
                 )
-                VALUES (?, ?, ?, 'admin')
+                VALUES (%s, %s, %s, 'admin')
             """, (
                 name,
                 email,
@@ -61,10 +62,10 @@ def create_admin():
         print("Admin email:", email)
         print("You can now log in through the Admin Login page.")
 
-    except sqlite3.IntegrityError:
+    except psycopg.IntegrityError:
         print("\nError: This email already exists in the database.")
 
-    except sqlite3.Error as error:
+    except psycopg.Error as error:
         print("\nDatabase error:", error)
 
 
