@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics | LogiRoute{% endblock %}
+
+{% block content %}
+{% set on_time_pct = ((100 * timing.on_time / timing.total)|round(1)) if timing.total else 0 %}
+{% set fleet_pct = ((100 * fleet.busy / fleet.total)|round(1)) if fleet.total else 0 %}
+{% set total_deliveries = statuses|sum(attribute='total') %}
+
+<section class="dashboard-page">
+
+    <div class="dashboard-header">
+        <div>
+            <p class="section-label">PERFORMANCE INSIGHTS</p>
+            <h1>Delivery Analytics</h1>
+            <p class="muted-text">
+                Track on-time SLA performance, delay counts, and active fleet utilization.
+            </p>
+        </div>
+
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">
+            &larr; Back to Dashboard
+        </a>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card accent-green">
+            <div class="stat-icon green" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                    <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+            </div>
+            <p>On-Time Delivery Rate</p>
+            <h2>{{ on_time_pct ~ '%' if timing.total else 'No data' }}</h2>
+            <span>{{ timing.on_time }} of {{ timing.total }} timed deliveries</span>
+            <div class="progress-track">
+                <div class="progress-fill green" style="width: {{ on_time_pct }}%;"></div>
+            </div>
+        </div>
+
+        <div class="stat-card accent-danger">
+            <div class="stat-icon danger" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+            </div>
+            <p>Delayed Deliveries</p>
+            <h2>{{ delayed }}</h2>
+            <span>Open past deadline or completed late</span>
+        </div>
+
+        <div class="stat-card accent-amber">
+            <div class="stat-icon amber" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+                    <circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>
+                </svg>
+            </div>
+            <p>Fleet Utilization</p>
+            <h2>{{ fleet.busy }} / {{ fleet.total }}</h2>
+            <span>Vehicles currently assigned or in transit ({{ fleet_pct }}%)</span>
+            <div class="progress-track">
+                <div class="progress-fill amber" style="width: {{ fleet_pct }}%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-card">
+        <div class="card-heading">
+            <div>
+                <h2>Delivery Breakdown by Status</h2>
+                <p class="muted-text">Distribution of all delivery requests across lifecycle stages.</p>
+            </div>
+            <span class="count-badge">{{ total_deliveries }} Total</span>
+        </div>
+
+        {% if statuses %}
+            <div class="status-bar-list" style="margin-bottom: 26px;">
+                {% for s in statuses %}
+                    {% set pct = ((100 * s.total / total_deliveries)|round(1)) if total_deliveries else 0 %}
+                    <div class="status-bar-item">
+                        <div class="status-bar-meta">
+                            <span class="status-badge status-{{ s.status|lower|replace(' ', '-') }}">
+                                {{ s.status }}
+                            </span>
+                            <strong class="tabular">{{ s.total }} ({{ pct }}%)</strong>
+                        </div>
+                        <div class="progress-track" style="margin-top: 0;">
+                            <div class="progress-fill" style="width: {{ pct }}%;"></div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Deliveries</th>
+                            <th>Share</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in statuses %}
+                        {% set pct = ((100 * s.total / total_deliveries)|round(1)) if total_deliveries else 0 %}
+                        <tr>
+                            <td>
+                                <span class="status-badge status-{{ s.status|lower|replace(' ', '-') }}">
+                                    {{ s.status }}
+                                </span>
+                            </td>
+                            <td class="tabular"><strong>{{ s.total }}</strong></td>
+                            <td class="tabular">{{ pct }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📊</div>
+                <h3>No Delivery Data Yet</h3>
+                <p>Status metrics will populate once delivery requests are submitted.</p>
+            </div>
+        {% endif %}
+    </div>
+
+</section>
+{% endblock %}

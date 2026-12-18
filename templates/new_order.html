@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}New Delivery Order | LogiRoute{% endblock %}
+
+{% block content %}
+<section class="form-page">
+
+    <div class="form-heading">
+        <p class="section-label">ADMIN DISPATCH</p>
+        <h1>New Delivery Order</h1>
+        <p class="muted-text">
+            Create a shipment order on behalf of a registered company from an active warehouse.
+        </p>
+    </div>
+
+    <div class="form-card">
+        {% if not companies or not warehouses %}
+            <div class="flash warning" style="cursor: default;">
+                Add an active warehouse and ensure at least one company is registered before creating an order.
+            </div>
+        {% endif %}
+
+        <form method="post" class="form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="order-company">Company *</label>
+                    <select id="order-company" name="account_id" required>
+                        <option value="">Select company</option>
+                        {% for c in companies %}
+                            <option value="{{ c.id }}">{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="order-warehouse">Pickup Warehouse *</label>
+                    <select id="order-warehouse" name="warehouse_id" required>
+                        <option value="">Select pickup warehouse</option>
+                        {% for w in warehouses %}
+                            <option value="{{ w.id }}">{{ w.name }} ({{ w.city }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="order-destination">Delivery Location *</label>
+                    <input
+                        id="order-destination"
+                        name="delivery_address"
+                        placeholder="Enter full delivery address or city"
+                        required
+                    >
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="order-goods">Goods Description *</label>
+                    <input
+                        id="order-goods"
+                        name="goods_description"
+                        placeholder="e.g. Packaged electronics, 12 pallets"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="order-weight">Weight (kg) *</label>
+                    <input
+                        id="order-weight"
+                        name="weight_kg"
+                        type="number"
+                        step="any"
+                        min="0.01"
+                        placeholder="e.g. 450"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="order-volume">Volume (m³) *</label>
+                    <input
+                        id="order-volume"
+                        name="volume_m3"
+                        type="number"
+                        step="any"
+                        min="0.01"
+                        placeholder="e.g. 3.5"
+                        required
+                    >
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="order-deadline">Delivery Deadline *</label>
+                    <input id="order-deadline" name="delivery_deadline" type="date" required>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('admin_requests') }}" class="btn btn-secondary">
+                    Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    Create Order
+                </button>
+            </div>
+        </form>
+    </div>
+
+</section>
+{% endblock %}

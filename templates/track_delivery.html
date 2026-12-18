@@ -1,0 +1,540 @@
+{% extends "base.html" %}
+
+{% block title %}Order #{{ delivery.id }} Map &amp; Tracking | LogiRoute{% endblock %}
+
+{% block content %}
+<section class="dashboard-page">
+
+    <div class="dashboard-header">
+        <div>
+            <p class="section-label">
+                {% if session.get('role') == 'admin' %}ADMIN DISPATCH MAP
+                {% elif session.get('role') == 'driver' %}DRIVER NAVIGATION &amp; TRACKING
+                {% else %}LIVE PACKAGE TRACKING{% endif %}
+            </p>
+            <h1>Order #{{ delivery.id }} &middot; Map &amp; Tracking</h1>
+            <p class="muted-text">
+                View pinned pickup and delivery locations, road route, and live package position.
+            </p>
+        </div>
+
+        <div class="header-actions">
+            <span class="status-badge status-{{ delivery.status|lower|replace(' ', '-') }}">
+                {{ delivery.status }}
+            </span>
+            {% if session.get('role') == 'admin' %}
+                <a href="{{ url_for('admin_requests') }}" class="btn btn-secondary">&larr; Back to Orders</a>
+            {% elif session.get('role') == 'driver' %}
+                <a href="{{ url_for('driver_home') }}" class="btn btn-secondary">&larr; My Deliveries</a>
+            {% else %}
+                <a href="{{ url_for('user_deliveries') }}" class="btn btn-secondary">&larr; My Deliveries</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Clear Addresses & Shipment Summary -->
+    <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
+        <div class="stat-card">
+            <p>Pickup Address (Pin P)</p>
+            <h2 style="font-size: 18px; line-height: 1.4;">{{ delivery.pickup_address }}</h2>
+            <span class="tabular" id="pickup-coord-label">
+                {% if delivery.pickup_lat is not none %}
+                    Pinned: {{ "%.5f"|format(delivery.pickup_lat) }}, {{ "%.5f"|format(delivery.pickup_lng) }}
+                {% else %}
+                    Not pinned yet
+                {% endif %}
+            </span>
+        </div>
+
+        <div class="stat-card accent-amber">
+            <p>Delivery Address (Pin D)</p>
+            <h2 style="font-size: 18px; line-height: 1.4;">{{ delivery.delivery_address }}</h2>
+            <span class="tabular" id="delivery-coord-label">
+                {% if delivery.delivery_lat is not none %}
+                    Pinned: {{ "%.5f"|format(delivery.delivery_lat) }}, {{ "%.5f"|format(delivery.delivery_lng) }}
+                {% else %}
+                    Not pinned yet
+                {% endif %}
+            </span>
+        </div>
+
+        <div class="stat-card accent-purple">
+            <p>Package Location</p>
+            <h2 style="font-size: 18px; line-height: 1.4;" id="package-status-text">
+                {% if delivery.status == 'Delivered' %}
+                    Delivered at Destination
+                {% elif delivery.current_lat is not none %}
+                    Pinned on Map
+                {% else %}
+                    Awaiting Pin Update
+                {% endif %}
+            </h2>
+            <span class="tabular" id="package-updated-label">
+                {% if delivery.location_updated_at %}
+                    Updated: {{ delivery.location_updated_at }} UTC
+                {% else %}
+                    No live update yet
+                {% endif %}
+            </span>
+        </div>
+
+        <div class="stat-card accent-green">
+            <p>Shipment &amp; Assignment</p>
+            <h2 style="font-size: 18px; line-height: 1.4;">{{ delivery.goods_description }}</h2>
+            <span>
+                {{ delivery.weight_kg or 0 }} kg &middot; {{ delivery.volume_m3 or 0 }} m³
+                {% if delivery.vehicle_number %} &middot; {{ delivery.vehicle_number }}{% endif %}
+                {% if delivery.driver_name %} &middot; {{ delivery.driver_name }}{% endif %}
+                {% if delivery.delivery_deadline %} &middot; Due {{ delivery.delivery_deadline }}{% endif %}
+            </span>
+        </div>
+    </div>
+
+    <div class="route-workspace">
+        <!-- Left Panel: Role-specific Controls & Address Details -->
+        <div class="panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>
+                        {% if session.get('role') == 'admin' %}Map Pin Controls
+                        {% elif session.get('role') == 'driver' %}Driver Trip &amp; Tracking
+                        {% else %}Delivery Progress{% endif %}
+                    </h2>
+                    <p class="muted-text">
+                        {% if session.get('role') == 'admin' %}
+                            Auto-pinned from addresses. Click the map or drag pins to adjust, then save to send to the driver.
+                        {% elif session.get('role') == 'driver' %}
+                            Review the route, update trip status, and share your live package location.
+                        {% else %}
+                            Follow your package location from pickup to destination in real time.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <div class="route-road-banner" id="road-summary">
+                Calculating road route and estimated travel time…
+            </div>
+
+            {% if session.get('role') == 'admin' %}
+                <div class="form-group">
+                    <label>Click Map To Place Pin</label>
+                    <div class="header-actions" style="gap: 8px;">
+                        <button type="button" class="btn btn-small btn-primary pin-mode-btn" data-mode="pickup">Pin Pickup (P)</button>
+                        <button type="button" class="btn btn-small btn-secondary pin-mode-btn" data-mode="delivery">Pin Delivery (D)</button>
+                        <button type="button" class="btn btn-small btn-secondary pin-mode-btn" data-mode="current">Pin Package (Live)</button>
+                    </div>
+                    <small>You can also drag any marker directly on the map.</small>
+                </div>
+
+                <form method="post" action="{{ url_for('update_delivery_pins', delivery_id=delivery.id) }}" class="form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="pickup_lat">Pickup Lat</label>
+                            <input id="pickup_lat" name="pickup_lat" type="number" step="any" value="{{ delivery.pickup_lat if delivery.pickup_lat is not none else '' }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="pickup_lng">Pickup Lng</label>
+                            <input id="pickup_lng" name="pickup_lng" type="number" step="any" value="{{ delivery.pickup_lng if delivery.pickup_lng is not none else '' }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="delivery_lat">Delivery Lat</label>
+                            <input id="delivery_lat" name="delivery_lat" type="number" step="any" value="{{ delivery.delivery_lat if delivery.delivery_lat is not none else '' }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="delivery_lng">Delivery Lng</label>
+                            <input id="delivery_lng" name="delivery_lng" type="number" step="any" value="{{ delivery.delivery_lng if delivery.delivery_lng is not none else '' }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="current_lat">Package Lat (optional)</label>
+                            <input id="current_lat" name="current_lat" type="number" step="any" value="{{ delivery.current_lat if delivery.current_lat is not none else '' }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="current_lng">Package Lng (optional)</label>
+                            <input id="current_lng" name="current_lng" type="number" step="any" value="{{ delivery.current_lng if delivery.current_lng is not none else '' }}">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary full">
+                        Save Map Pins &amp; Send to Driver
+                    </button>
+                </form>
+            {% elif session.get('role') == 'driver' %}
+                <div class="driver-route-box" style="margin-bottom: 16px;">
+                    <div class="route-point">
+                        <span class="route-dot pickup" aria-hidden="true"></span>
+                        <div>
+                            <small class="muted-text" style="display:block; font-size:11px; text-transform:uppercase; font-weight:700;">1. Pickup From</small>
+                            <strong>{{ delivery.pickup_address }}</strong>
+                        </div>
+                    </div>
+                    <div class="route-point">
+                        <span class="route-dot dropoff" aria-hidden="true"></span>
+                        <div>
+                            <small class="muted-text" style="display:block; font-size:11px; text-transform:uppercase; font-weight:700;">2. Deliver To</small>
+                            <strong>{{ delivery.delivery_address }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                {% if delivery.status in ['Confirmed', 'In Transit'] %}
+                    <form method="post" action="{{ url_for('driver_home') }}" style="margin-bottom: 14px;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="delivery_id" value="{{ delivery.id }}">
+                        <input type="hidden" name="next" value="track">
+                        <button type="submit" class="btn btn-primary full">
+                            {{ 'Start Trip' if delivery.status == 'Confirmed' else 'Mark Delivered' }}
+                        </button>
+                    </form>
+
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        <button type="button" id="share-gps-btn" class="btn btn-outline full">
+                            Update Package Location (Use My GPS)
+                        </button>
+                        <label class="stop-option" style="margin-bottom: 0;">
+                            <input type="checkbox" id="auto-gps-toggle">
+                            <span class="stop-option-body">
+                                <strong>Auto-share live GPS while open</strong>
+                                <small>Or click anywhere on the map to update package position.</small>
+                            </span>
+                        </label>
+                    </div>
+                    <p class="muted-text" id="gps-feedback" style="margin-top: 10px; font-size: 12.5px;"></p>
+                {% endif %}
+            {% else %}
+                <div class="driver-route-box" style="margin-bottom: 16px;">
+                    <div class="route-point">
+                        <span class="route-dot pickup" aria-hidden="true"></span>
+                        <div>
+                            <small class="muted-text" style="display:block; font-size:11px; text-transform:uppercase; font-weight:700;">Pickup Location</small>
+                            <strong>{{ delivery.pickup_address }}</strong>
+                        </div>
+                    </div>
+                    <div class="route-point">
+                        <span class="route-dot dropoff" aria-hidden="true"></span>
+                        <div>
+                            <small class="muted-text" style="display:block; font-size:11px; text-transform:uppercase; font-weight:700;">Destination</small>
+                            <strong>{{ delivery.delivery_address }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="profile-details">
+                    <div class="profile-detail">
+                        <span>Company</span>
+                        <strong>{{ delivery.company_name }}</strong>
+                    </div>
+                    <div class="profile-detail">
+                        <span>Assigned Vehicle</span>
+                        <strong>{{ delivery.vehicle_number or 'Pending' }}{% if delivery.assigned_vehicle_type %} ({{ delivery.assigned_vehicle_type }}){% endif %}</strong>
+                    </div>
+                    <div class="profile-detail">
+                        <span>Assigned Driver</span>
+                        <strong>{{ delivery.driver_name or 'Pending' }}{% if delivery.driver_phone %} &middot; {{ delivery.driver_phone }}{% endif %}</strong>
+                    </div>
+                    <div class="profile-detail">
+                        <span>Deadline</span>
+                        <strong class="tabular">{{ delivery.delivery_deadline or 'Not specified' }}</strong>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Right Panel: Interactive Map -->
+        <div class="panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Live Route &amp; Package Map</h2>
+                    <p class="muted-text">
+                        <strong>P</strong> = Pickup &middot; <strong>D</strong> = Delivery &middot; <strong>🚚</strong> = Package Location
+                    </p>
+                </div>
+                <span class="count-badge" id="live-sync-badge">
+                    {% if delivery.status in ['Confirmed', 'In Transit'] %}Live Sync Active{% else %}{{ delivery.status }}{% endif %}
+                </span>
+            </div>
+
+            <div id="map" style="height: 500px;"></div>
+        </div>
+    </div>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script>
+    (() => {
+      const role = {{ session.get('role')|tojson }};
+      const deliveryStatus = {{ delivery.status|tojson }};
+      const csrfToken = {{ csrf_token()|tojson }};
+      const locationUrl = {{ url_for('delivery_location', delivery_id=delivery.id)|tojson }};
+      const pickupAddr = {{ delivery.pickup_address|tojson }};
+      const deliveryAddr = {{ delivery.delivery_address|tojson }};
+
+      let state = {
+        pickupLat: {{ delivery.pickup_lat|tojson }},
+        pickupLng: {{ delivery.pickup_lng|tojson }},
+        deliveryLat: {{ delivery.delivery_lat|tojson }},
+        deliveryLng: {{ delivery.delivery_lng|tojson }},
+        currentLat: {{ delivery.current_lat|tojson }},
+        currentLng: {{ delivery.current_lng|tojson }},
+      };
+
+      const defaultCenter =
+        state.currentLat != null ? [state.currentLat, state.currentLng] :
+        state.pickupLat != null ? [state.pickupLat, state.pickupLng] :
+        state.deliveryLat != null ? [state.deliveryLat, state.deliveryLng] :
+        [16.5062, 80.6480];
+
+      const map = L.map('map').setView(defaultCenter, 10);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(map);
+
+      const makeIcon = (label, bg, border, fg = '#ffffff') => L.divIcon({
+        className: '',
+        iconSize: [34, 34],
+        iconAnchor: [17, 17],
+        html: `<div style="width:34px;height:34px;border-radius:50%;background:${bg};border:3px solid ${border};color:${fg};font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.3)">${label}</div>`
+      });
+
+      const isAdmin = role === 'admin';
+      let pickupMarker = null;
+      let deliveryMarker = null;
+      let packageMarker = null;
+      let straightLine = null;
+      let roadLayer = null;
+
+      function syncInputs() {
+        const setVal = (id, v) => {
+          const el = document.getElementById(id);
+          if (el && v != null) el.value = Number(v).toFixed(6);
+        };
+        setVal('pickup_lat', state.pickupLat);
+        setVal('pickup_lng', state.pickupLng);
+        setVal('delivery_lat', state.deliveryLat);
+        setVal('delivery_lng', state.deliveryLng);
+        setVal('current_lat', state.currentLat);
+        setVal('current_lng', state.currentLng);
+
+        const pLbl = document.getElementById('pickup-coord-label');
+        if (pLbl && state.pickupLat != null) {
+          pLbl.textContent = `Pinned: ${Number(state.pickupLat).toFixed(5)}, ${Number(state.pickupLng).toFixed(5)}`;
+        }
+        const dLbl = document.getElementById('delivery-coord-label');
+        if (dLbl && state.deliveryLat != null) {
+          dLbl.textContent = `Pinned: ${Number(state.deliveryLat).toFixed(5)}, ${Number(state.deliveryLng).toFixed(5)}`;
+        }
+      }
+
+      function renderMarkers(fit = false) {
+        if (state.pickupLat != null && state.pickupLng != null) {
+          const pos = [state.pickupLat, state.pickupLng];
+          if (!pickupMarker) {
+            pickupMarker = L.marker(pos, { icon: makeIcon('P', '#2563eb', '#ffffff'), draggable: isAdmin })
+              .addTo(map).bindPopup(`<strong>Pickup:</strong><br>${pickupAddr}`);
+            if (isAdmin) {
+              pickupMarker.on('dragend', () => {
+                const ll = pickupMarker.getLatLng();
+                state.pickupLat = ll.lat; state.pickupLng = ll.lng;
+                syncInputs(); drawRoute();
+              });
+            }
+          } else {
+            pickupMarker.setLatLng(pos);
+          }
+        }
+
+        if (state.deliveryLat != null && state.deliveryLng != null) {
+          const pos = [state.deliveryLat, state.deliveryLng];
+          if (!deliveryMarker) {
+            deliveryMarker = L.marker(pos, { icon: makeIcon('D', '#f59e0b', '#0b162c', '#0b162c'), draggable: isAdmin })
+              .addTo(map).bindPopup(`<strong>Delivery:</strong><br>${deliveryAddr}`);
+            if (isAdmin) {
+              deliveryMarker.on('dragend', () => {
+                const ll = deliveryMarker.getLatLng();
+                state.deliveryLat = ll.lat; state.deliveryLng = ll.lng;
+                syncInputs(); drawRoute();
+              });
+            }
+          } else {
+            deliveryMarker.setLatLng(pos);
+          }
+        }
+
+        if (state.currentLat != null && state.currentLng != null) {
+          const pos = [state.currentLat, state.currentLng];
+          if (!packageMarker) {
+            packageMarker = L.marker(pos, { icon: makeIcon('🚚', '#6d28d9', '#ffffff'), draggable: isAdmin, zIndexOffset: 500 })
+              .addTo(map).bindPopup(`<strong>Package Location</strong><br>Status: ${deliveryStatus}`);
+            if (isAdmin) {
+              packageMarker.on('dragend', () => {
+                const ll = packageMarker.getLatLng();
+                state.currentLat = ll.lat; state.currentLng = ll.lng;
+                syncInputs();
+              });
+            }
+          } else {
+            packageMarker.setLatLng(pos);
+          }
+        }
+
+        if (fit) {
+          const pts = [];
+          if (state.pickupLat != null) pts.push([state.pickupLat, state.pickupLng]);
+          if (state.deliveryLat != null) pts.push([state.deliveryLat, state.deliveryLng]);
+          if (state.currentLat != null) pts.push([state.currentLat, state.currentLng]);
+          if (pts.length > 1) {
+            map.fitBounds(pts, { padding: [45, 45] });
+          } else if (pts.length === 1) {
+            map.setView(pts[0], 13);
+          }
+        }
+      }
+
+      function drawRoute() {
+        const roadEl = document.getElementById('road-summary');
+        if (straightLine) { straightLine.remove(); straightLine = null; }
+        if (roadLayer) { roadLayer.remove(); roadLayer = null; }
+
+        if (state.pickupLat == null || state.deliveryLat == null) {
+          if (roadEl) roadEl.textContent = 'Pin both pickup and delivery points on the map to preview the road route.';
+          return;
+        }
+
+        const p1 = [state.pickupLat, state.pickupLng];
+        const p2 = [state.deliveryLat, state.deliveryLng];
+        straightLine = L.polyline([p1, p2], { color: '#2563eb', dashArray: '6 8', weight: 3 }).addTo(map);
+
+        fetch(`https://router.project-osrm.org/route/v1/driving/${p1[1]},${p1[0]};${p2[1]},${p2[0]}?overview=full&geometries=geojson`)
+          .then(res => res.json())
+          .then(data => {
+            if (!data.routes || !data.routes[0]) throw new Error('no route');
+            const best = data.routes[0];
+            if (straightLine) { straightLine.remove(); straightLine = null; }
+            roadLayer = L.geoJSON(best.geometry, { style: { color: '#2563eb', weight: 5, opacity: 0.85 } }).addTo(map);
+            if (roadEl) {
+              roadEl.textContent = `Road route: ${(best.distance / 1000).toFixed(1)} km · est. ${Math.max(1, Math.round(best.duration / 60))} mins`;
+            }
+          })
+          .catch(() => {
+            if (roadEl) roadEl.textContent = 'Showing direct path between pinned pickup and delivery points.';
+          });
+      }
+
+      renderMarkers(true);
+      syncInputs();
+      drawRoute();
+
+      // Admin map click mode
+      let pinMode = 'pickup';
+      document.querySelectorAll('.pin-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pinMode = btn.dataset.mode;
+          document.querySelectorAll('.pin-mode-btn').forEach(b => {
+            b.classList.toggle('btn-primary', b === btn);
+            b.classList.toggle('btn-secondary', b !== btn);
+          });
+        });
+      });
+
+      async function postLiveLocation(lat, lng) {
+        const body = new FormData();
+        body.append('csrf_token', csrfToken);
+        body.append('lat', lat);
+        body.append('lng', lng);
+        const res = await fetch(locationUrl, { method: 'POST', body });
+        const data = await res.json();
+        if (data.ok) {
+          state.currentLat = data.current_lat;
+          state.currentLng = data.current_lng;
+          renderMarkers(false);
+          const lbl = document.getElementById('package-updated-label');
+          if (lbl) lbl.textContent = `Updated: ${data.location_updated_at} UTC`;
+          const statusTxt = document.getElementById('package-status-text');
+          if (statusTxt && deliveryStatus !== 'Delivered') statusTxt.textContent = 'Pinned on Map';
+          const fb = document.getElementById('gps-feedback');
+          if (fb) fb.textContent = `Location updated (${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}).`;
+        }
+      }
+
+      map.on('click', e => {
+        if (isAdmin) {
+          if (pinMode === 'pickup') {
+            state.pickupLat = e.latlng.lat; state.pickupLng = e.latlng.lng;
+          } else if (pinMode === 'delivery') {
+            state.deliveryLat = e.latlng.lat; state.deliveryLng = e.latlng.lng;
+          } else {
+            state.currentLat = e.latlng.lat; state.currentLng = e.latlng.lng;
+          }
+          renderMarkers(false);
+          syncInputs();
+          drawRoute();
+        } else if (role === 'driver' && (deliveryStatus === 'Confirmed' || deliveryStatus === 'In Transit')) {
+          postLiveLocation(e.latlng.lat, e.latlng.lng);
+        }
+      });
+
+      // Driver GPS controls
+      const gpsBtn = document.getElementById('share-gps-btn');
+      const autoToggle = document.getElementById('auto-gps-toggle');
+      const fb = document.getElementById('gps-feedback');
+      let watchId = null;
+
+      if (gpsBtn) {
+        gpsBtn.addEventListener('click', () => {
+          if (!navigator.geolocation) {
+            if (fb) fb.textContent = 'Browser GPS unavailable. Click anywhere on the map to update location.';
+            return;
+          }
+          if (fb) fb.textContent = 'Getting current GPS position…';
+          navigator.geolocation.getCurrentPosition(
+            pos => postLiveLocation(pos.coords.latitude, pos.coords.longitude),
+            () => { if (fb) fb.textContent = 'Could not read GPS. Click on the map to set your position.'; },
+            { enableHighAccuracy: true, timeout: 10000 }
+          );
+        });
+      }
+
+      if (autoToggle) {
+        autoToggle.addEventListener('change', () => {
+          if (autoToggle.checked && navigator.geolocation) {
+            watchId = navigator.geolocation.watchPosition(
+              pos => postLiveLocation(pos.coords.latitude, pos.coords.longitude),
+              () => { if (fb) fb.textContent = 'GPS watch error. You can click on the map anytime.'; },
+              { enableHighAccuracy: true }
+            );
+          } else if (watchId !== null && navigator.geolocation) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+          }
+        });
+      }
+
+      // Live polling for user and admin while delivery is active
+      if (role !== 'driver' && (deliveryStatus === 'Confirmed' || deliveryStatus === 'In Transit')) {
+        setInterval(() => {
+          fetch(locationUrl)
+            .then(r => r.ok ? r.json() : null)
+            .then(data => {
+              if (!data) return;
+              state.pickupLat = data.pickup_lat;
+              state.pickupLng = data.pickup_lng;
+              state.deliveryLat = data.delivery_lat;
+              state.deliveryLng = data.delivery_lng;
+              state.currentLat = data.current_lat;
+              state.currentLng = data.current_lng;
+              renderMarkers(false);
+              if (data.location_updated_at) {
+                const lbl = document.getElementById('package-updated-label');
+                if (lbl) lbl.textContent = `Updated: ${data.location_updated_at} UTC`;
+              }
+            })
+            .catch(() => {});
+        }, 10000);
+      }
+    })();
+    </script>
+
+</section>
+{% endblock %}

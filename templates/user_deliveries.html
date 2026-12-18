@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}My Deliveries | LogiRoute{% endblock %}
+
+{% block content %}
+<section class="dashboard-page">
+
+    <div class="dashboard-header">
+        <div>
+            <p class="section-label">COMPANY PORTAL</p>
+            <h1>My Deliveries</h1>
+            <p class="muted-text">
+                Track all shipment requests, assigned resources, and delivery statuses.
+            </p>
+        </div>
+
+        <div class="header-actions">
+            <a href="{{ url_for('user_dashboard') }}" class="btn btn-secondary">
+                &larr; Dashboard
+            </a>
+            <a href="{{ url_for('new_delivery') }}" class="btn btn-primary">
+                + Create Delivery
+            </a>
+        </div>
+    </div>
+
+    <div class="content-card">
+        <div class="card-heading">
+            <div>
+                <h2>Delivery History</h2>
+                <p class="muted-text">
+                    Pending deliveries can be updated or removed before admin assignment.
+                </p>
+            </div>
+
+            <span class="count-badge">
+                {{ deliveries|length }} Deliveries
+            </span>
+        </div>
+
+        {% if deliveries %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Pickup</th>
+                        <th>Destination</th>
+                        <th>Goods &amp; Load</th>
+                        <th>Priority</th>
+                        <th>Schedule</th>
+                        <th>Status</th>
+                        <th>Vehicle</th>
+                        <th>Driver</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in deliveries %}
+                    <tr>
+                        <td><span class="id-pill">#{{ item.id }}</span></td>
+                        <td>{{ item.pickup_address }}</td>
+                        <td>{{ item.delivery_address }}</td>
+                        <td>
+                            <strong>{{ item.goods_description }}</strong>
+                            <small class="tabular">
+                                {{ item.weight_kg or 0 }} kg &middot; {{ item.volume_m3 or 0 }} m³
+                            </small>
+                        </td>
+                        <td>
+                            <span class="status-badge priority-{{ (item.priority or 'Normal')|lower }}">
+                                {{ item.priority or "Normal" }}
+                            </span>
+                        </td>
+                        <td class="tabular">
+                            <div><strong>Req:</strong> {{ item.requested_date or "—" }}</div>
+                            <small><strong>Due:</strong> {{ item.delivery_deadline or "—" }}</small>
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ item.status|lower|replace(' ', '-') }}">
+                                {{ item.status }}
+                            </span>
+                            {% if delay_label(item) %}
+                                <span class="delay-pill">{{ delay_label(item) }}</span>
+                            {% endif %}
+                            {% if item.status == "Rejected" and item.rejection_reason %}
+                                <small><strong>Reason:</strong> {{ item.rejection_reason }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.vehicle_number %}
+                                <strong>{{ item.vehicle_number }}</strong>
+                                {% if item.assigned_vehicle_type %}
+                                    <small>{{ item.assigned_vehicle_type }}</small>
+                                {% endif %}
+                            {% else %}
+                                <small>Not assigned</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.driver_name %}
+                                <strong>{{ item.driver_name }}</strong>
+                                {% if item.driver_phone %}
+                                    <small>{{ item.driver_phone }}</small>
+                                {% endif %}
+                            {% else %}
+                                <small>Not assigned</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.status == "Pending" %}
+                                <div style="display:flex; flex-direction:column; gap:8px;">
+                                    <a href="{{ url_for('edit_delivery', delivery_id=item.id) }}" class="btn btn-small btn-primary">
+                                        Update
+                                    </a>
+                                    <form method="POST" action="{{ url_for('delete_delivery', delivery_id=item.id) }}" style="min-width:auto;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-small btn-danger-outline">
+                                            Delete
+                                        </button>
+                                    </form>
+                                </div>
+                            {% elif item.status in ["Confirmed", "In Transit", "Delivered"] %}
+                                <a href="{{ url_for('track_delivery', delivery_id=item.id) }}" class="btn btn-small btn-outline">
+                                    Track Package
+                                </a>
+                            {% else %}
+                                <small>Locked</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📦</div>
+            <h3>No Deliveries Found</h3>
+            <p>You have not created any delivery requests yet.</p>
+            <a href="{{ url_for('new_delivery') }}" class="btn btn-primary">
+                Create Your First Delivery
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+</section>
+{% endblock %}

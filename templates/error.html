@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Error {{ code }} | LogiRoute{% endblock %}
+
+{% block content %}
+<section class="error-page">
+    <div class="error-card">
+        <div class="error-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+        </div>
+
+        <p class="section-label" style="justify-content: center;">SOMETHING WENT WRONG</p>
+        <h1>Error {{ code }}</h1>
+        <p class="muted-text">{{ message }}</p>
+
+        <div class="error-actions">
+            <a href="{{ url_for('landing') }}" class="btn btn-primary">
+                Go to Home
+            </a>
+
+            {% if session.get('role') == 'admin' %}
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">
+                    Admin Dashboard
+                </a>
+            {% elif session.get('role') == 'driver' %}
+                <a href="{{ url_for('driver_home') }}" class="btn btn-secondary">
+                    My Deliveries
+                </a>
+            {% elif session.get('role') == 'user' %}
+                <a href="{{ url_for('user_dashboard') }}" class="btn btn-secondary">
+                    Company Dashboard
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Update Delivery #{{ delivery.id }} | LogiRoute{% endblock %}
+
+{% block content %}
+<section class="form-page">
+
+    <div class="form-heading">
+        <p class="section-label">COMPANY PORTAL</p>
+        <h1>Update Delivery #{{ delivery.id }}</h1>
+        <p class="muted-text">
+            Modify shipment details before the request is confirmed by operations.
+        </p>
+    </div>
+
+    <div class="form-card">
+        <form method="POST" action="{{ url_for('edit_delivery', delivery_id=delivery.id) }}" class="form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-grid">
+                <div class="form-group full-width">
+                    <label for="edit-pickup">Pickup Address *</label>
+                    <input
+                        id="edit-pickup"
+                        type="text"
+                        name="pickup_address"
+                        value="{{ delivery.pickup_address }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="edit-delivery">Delivery Address *</label>
+                    <input
+                        id="edit-delivery"
+                        type="text"
+                        name="delivery_address"
+                        value="{{ delivery.delivery_address }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="edit-goods">Goods Description *</label>
+                    <input
+                        id="edit-goods"
+                        type="text"
+                        name="goods_description"
+                        value="{{ delivery.goods_description }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-weight">Weight (kg) *</label>
+                    <input
+                        id="edit-weight"
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        name="weight_kg"
+                        value="{{ delivery.weight_kg }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-volume">Volume (m³) *</label>
+                    <input
+                        id="edit-volume"
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        name="volume_m3"
+                        value="{{ delivery.volume_m3 }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-req-date">Requested Date</label>
+                    <input
+                        id="edit-req-date"
+                        type="date"
+                        name="requested_date"
+                        value="{{ delivery.requested_date or '' }}"
+                        min="{{ today }}"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-deadline">Delivery Deadline</label>
+                    <input
+                        id="edit-deadline"
+                        type="date"
+                        name="delivery_deadline"
+                        value="{{ delivery.delivery_deadline or '' }}"
+                        min="{{ today }}"
+                    >
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="edit-priority">Priority *</label>
+                    <select id="edit-priority" name="priority" required>
+                        {% for p in ['Low', 'Normal', 'High', 'Urgent'] %}
+                        <option value="{{ p }}" {% if delivery.priority == p %}selected{% endif %}>
+                            {{ p }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('user_deliveries') }}" class="btn btn-secondary">
+                    Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+
+</section>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Company Registration | LogiRoute{% endblock %}
+
+{% block content %}
+<section class="auth-layout">
+
+    <!-- Left Section -->
+    <div class="auth-aside">
+        <a class="brand brand-light" href="{{ url_for('landing') }}">
+            <span class="brand-mark">L</span>
+            LogiRoute
+        </a>
+
+        <div>
+            <div class="eyebrow light-eyebrow">COMPANY REGISTRATION</div>
+            <h1>
+                Start Moving<br>
+                <span>Goods with Ease.</span>
+            </h1>
+            <p>
+                Create your company account to submit delivery requests, track vehicles,
+                and stay on top of every shipment deadline.
+            </p>
+        </div>
+
+        <a class="back-link light-back" href="{{ url_for('landing') }}">
+            ← Back to role selection
+        </a>
+    </div>
+
+    <!-- Right Section -->
+    <div class="auth-main">
+        <div class="auth-card">
+            <div class="form-symbol" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <line x1="19" y1="8" x2="19" y2="14"/>
+                    <line x1="22" y1="11" x2="16" y2="11"/>
+                </svg>
+            </div>
+
+            <h2>Create Company Account</h2>
+            <p class="form-subtitle">
+                Enter your details below to register your organization.
+            </p>
+
+            <form method="POST" class="form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <label for="name">Company / Contact Name</label>
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    placeholder="Enter your company name"
+                    autocomplete="organization"
+                    required
+                >
+
+                <label for="email">Email Address</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="name@company.com"
+                    autocomplete="email"
+                    required
+                >
+
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="At least 8 characters"
+                    minlength="8"
+                    autocomplete="new-password"
+                    required
+                >
+
+                <label for="confirm_password">Confirm Password</label>
+                <input
+                    type="password"
+                    id="confirm_password"
+                    name="confirm_password"
+                    placeholder="Re-enter your password"
+                    minlength="8"
+                    autocomplete="new-password"
+                    required
+                >
+
+                <button type="submit" class="btn btn-primary full" style="margin-top: 6px;">
+                    Create Account <span aria-hidden="true">→</span>
+                </button>
+            </form>
+
+            <div class="switch-auth">
+                Already have a company account?
+                <a href="{{ url_for('user_login') }}">Log In</a>
+            </div>
+
+            <div class="switch-auth small-switch">
+                <a href="{{ url_for('forgot_password', role='user') }}">
+                    Forgot your password?
+                </a>
+            </div>
+        </div>
+    </div>
+
+</section>
+{% endblock %}

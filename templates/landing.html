@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome | LogiRoute{% endblock %}
+
+{% block content %}
+<section class="landing">
+
+    <!-- Left Section -->
+    <div class="landing-copy">
+        <div class="landing-brand-bar">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+                    <path d="M15 18H9"/>
+                    <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
+                    <circle cx="17" cy="18" r="2"/>
+                    <circle cx="7" cy="18" r="2"/>
+                </svg>
+            </span>
+            <span class="brand">LogiRoute</span>
+        </div>
+
+        <div class="eyebrow">
+            LOGISTICS MANAGEMENT PLATFORM
+        </div>
+
+        <h1>
+            Deliver Smarter.<br>
+            <span>Move with Confidence.</span>
+        </h1>
+
+        <p class="lead">
+            Manage delivery requests, optimize multi-stop routes, monitor live shipment
+            statuses, and coordinate your fleet in one unified platform.
+        </p>
+
+        <div class="landing-points">
+            <div>
+                <span class="point-icon" aria-hidden="true">✓</span>
+                <span>Streamlined delivery requests &amp; instant assignment</span>
+            </div>
+            <div>
+                <span class="point-icon" aria-hidden="true">✓</span>
+                <span>Real-time shipment status &amp; deadline tracking</span>
+            </div>
+            <div>
+                <span class="point-icon" aria-hidden="true">✓</span>
+                <span>Intelligent route optimization &amp; fleet analytics</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Section -->
+    <div class="choice-card">
+        <div class="mini-logo" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+                <path d="M15 18H9"/>
+                <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
+                <circle cx="17" cy="18" r="2"/>
+                <circle cx="7" cy="18" r="2"/>
+            </svg>
+        </div>
+
+        <h2>Welcome to LogiRoute</h2>
+        <p>Select your portal to continue.</p>
+
+        <!-- Admin Option -->
+        <a class="choice-option" href="{{ url_for('admin_login') }}">
+            <span class="choice-icon admin-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+            </span>
+            <span class="choice-text">
+                <strong>Admin Portal</strong>
+                <small>Manage requests, fleet, drivers, warehouses &amp; routes</small>
+            </span>
+            <span class="arrow" aria-hidden="true">→</span>
+        </a>
+
+        <!-- Company/User Option -->
+        <a class="choice-option" href="{{ url_for('user_entry') }}">
+            <span class="choice-icon user-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 21h18"/>
+                    <path d="M5 21V7l8-4v18"/>
+                    <path d="M19 21V11l-6-4"/>
+                    <path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/>
+                </svg>
+            </span>
+            <span class="choice-text">
+                <strong>Company / User</strong>
+                <small>Register, request shipments, and track deliveries</small>
+            </span>
+            <span class="arrow" aria-hidden="true">→</span>
+        </a>
+
+        <!-- Driver Option -->
+        <a class="choice-option" href="{{ url_for('driver_login') }}">
+            <span class="choice-icon driver-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <circle cx="12" cy="12" r="2"/>
+                    <path d="M12 14v8"/>
+                    <path d="m10 12-7.5-2.5"/>
+                    <path d="m14 12 7.5-2.5"/>
+                </svg>
+            </span>
+            <span class="choice-text">
+                <strong>Driver Portal</strong>
+                <small>View assigned trips and update live delivery status</small>
+            </span>
+            <span class="arrow" aria-hidden="true">→</span>
+        </a>
+
+        <div class="secure-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            Role-based secure account access
+        </div>
+    </div>
+
+</section>
+{% endblock %}

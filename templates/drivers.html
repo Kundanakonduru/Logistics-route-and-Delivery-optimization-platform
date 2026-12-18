@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Driver Management | LogiRoute{% endblock %}
+
+{% block content %}
+<section class="dashboard-page">
+
+    <div class="dashboard-header">
+        <div>
+            <p class="section-label">FLEET OPERATIONS</p>
+            <h1>Drivers</h1>
+            <p class="muted-text">
+                Register driver profiles, provision portal logins, and manage duty status.
+            </p>
+        </div>
+
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">
+            &larr; Back to Dashboard
+        </a>
+    </div>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Register New Driver</h2>
+                <p class="muted-text">Create a driver record and driver portal login credentials.</p>
+            </div>
+        </div>
+
+        <form method="post" class="form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="driver-name">Full Name</label>
+                    <input id="driver-name" name="name" type="text" placeholder="e.g. Rajesh Kumar" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="driver-phone">Phone Number</label>
+                    <input id="driver-phone" name="phone" type="text" placeholder="e.g. +91 9876543210" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="driver-license">License Number</label>
+                    <input id="driver-license" name="license_number" type="text" placeholder="e.g. AP16202100456" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="driver-category">License Category</label>
+                    <input id="driver-category" name="license_category" type="text" placeholder="e.g. HMV / LMV" required>
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="driver-location">Current Location</label>
+                    <input id="driver-location" name="current_location" type="text" placeholder="e.g. Vijayawada Hub" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="driver-email">Login Email</label>
+                    <input id="driver-email" name="email" type="email" placeholder="driver@company.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="driver-password">Initial Password</label>
+                    <input id="driver-password" name="password" type="password" placeholder="At least 8 characters" minlength="8" required>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="reset" class="btn btn-secondary">Clear Form</button>
+                <button type="submit" class="btn btn-primary">+ Save Driver</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Driver Roster</h2>
+                <p class="muted-text">All registered drivers and their current duty status.</p>
+            </div>
+            <span class="count-badge">{{ drivers|length }} Drivers</span>
+        </div>
+
+        {% if drivers %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Driver</th>
+                        <th>Phone</th>
+                        <th>License</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Portal Login</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in drivers %}
+                    <tr>
+                        <td>
+                            <strong>{{ d.name }}</strong>
+                            <small class="table-subtext">ID: DR{{ "%03d"|format(d.id) }}</small>
+                        </td>
+                        <td class="tabular">{{ d.phone }}</td>
+                        <td>
+                            <strong>{{ d.license_number }}</strong>
+                            <small>{{ d.license_category }}</small>
+                        </td>
+                        <td>{{ d.current_location }}</td>
+                        <td>
+                            <span class="status-badge status-{{ d.status|lower|replace(' ', '-') }}">
+                                {{ d.status }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="status-badge {{ 'status-delivered' if d.account_id else 'status-pending' }}">
+                                {{ 'Active' if d.account_id else 'Not Linked' }}
+                            </span>
+                        </td>
+                        <td>
+                            <form method="post" action="{{ url_for('toggle_driver', driver_id=d.id) }}" class="inline-action-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-small btn-secondary">
+                                    Toggle Duty
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🪪</div>
+            <h3>No Drivers Registered</h3>
+            <p>Add your first driver using the registration form above.</p>
+        </div>
+        {% endif %}
+    </section>
+
+</section>
+{% endblock %}

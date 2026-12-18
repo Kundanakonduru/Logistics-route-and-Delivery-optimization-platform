@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard | LogiRoute{% endblock %}
+
+{% block content %}
+<section class="dashboard-page">
+
+    <div class="dashboard-header">
+        <div>
+            <p class="section-label">ADMIN PANEL</p>
+            <h1>Operations Dashboard</h1>
+            <p class="muted-text">
+                Monitor delivery requests, dispatch resources, and track fleet capacity.
+            </p>
+        </div>
+
+        <div class="header-actions">
+            <a href="{{ url_for('admin_new_order') }}" class="btn btn-secondary">
+                + New Order
+            </a>
+            <a href="{{ url_for('admin_requests') }}" class="btn btn-primary">
+                Manage Deliveries
+            </a>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/>
+                </svg>
+            </div>
+            <p>Total Companies</p>
+            <h2>{{ total_companies }}</h2>
+            <span>Registered client organizations</span>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+                    <path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>
+                </svg>
+            </div>
+            <p>Total Deliveries</p>
+            <h2>{{ total_requests }}</h2>
+            <span>All shipment requests</span>
+        </div>
+
+        <div class="stat-card accent-amber">
+            <div class="stat-icon amber" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                </svg>
+            </div>
+            <p>Pending Approval</p>
+            <h2>{{ pending }}</h2>
+            <span>Awaiting vehicle assignment</span>
+        </div>
+
+        <div class="stat-card accent-purple">
+            <div class="stat-icon purple" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+                    <path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
+                    <circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>
+                </svg>
+            </div>
+            <p>In Transit</p>
+            <h2>{{ in_transit }}</h2>
+            <span>Active shipments on road</span>
+        </div>
+
+        <div class="stat-card accent-green">
+            <div class="stat-icon green" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+                    <circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
+                </svg>
+            </div>
+            <p>Available Vehicles</p>
+            <h2>{{ available_vehicles }}</h2>
+            <span>Ready for dispatch</span>
+        </div>
+
+        <div class="stat-card accent-green">
+            <div class="stat-icon green" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+            </div>
+            <p>Available Drivers</p>
+            <h2>{{ available_drivers }}</h2>
+            <span>On standby for routes</span>
+        </div>
+    </div>
+
+    <div class="quick-links-grid">
+        <a href="{{ url_for('admin_requests') }}" class="quick-link-card">
+            <span class="quick-link-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                </svg>
+            </span>
+            <div>
+                <strong>Orders &amp; Assignment</strong>
+                <small>Approve &amp; dispatch pending requests</small>
+            </div>
+        </a>
+
+        <a href="{{ url_for('manage_vehicles') }}" class="quick-link-card">
+            <span class="quick-link-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+                    <circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>
+                </svg>
+            </span>
+            <div>
+                <strong>Fleet Management</strong>
+                <small>Register &amp; monitor vehicles</small>
+            </div>
+        </a>
+
+        <a href="{{ url_for('analytics') }}" class="quick-link-card">
+            <span class="quick-link-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+                </svg>
+            </span>
+            <div>
+                <strong>Analytics</strong>
+                <small>On-time performance &amp; metrics</small>
+            </div>
+        </a>
+    </div>
+
+    <div class="content-card">
+        <div class="card-heading">
+            <div>
+                <h2>Recent Delivery Requests</h2>
+                <p class="muted-text">
+                    Latest requests submitted across registered companies.
+                </p>
+            </div>
+
+            <a href="{{ url_for('admin_requests') }}" class="text-link">
+                View All →
+            </a>
+        </div>
+
+        {% if recent %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Company</th>
+                        <th>Pickup Location</th>
+                        <th>Delivery Location</th>
+                        <th>Requested Date</th>
+                        <th>Status</th>
+                        <th>Map</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in recent %}
+                    <tr>
+                        <td><span class="id-pill">#{{ item.id }}</span></td>
+                        <td>
+                            <strong>{{ item.company_name }}</strong>
+                            <small>{{ item.company_email }}</small>
+                        </td>
+                        <td>{{ item.pickup_address }}</td>
+                        <td>{{ item.delivery_address }}</td>
+                        <td class="tabular">{{ item.requested_date or "Not specified" }}</td>
+                        <td>
+                            <span class="status-badge status-{{ item.status|lower|replace(' ', '-') }}">
+                                {{ item.status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if item.status in ['Confirmed', 'In Transit', 'Delivered'] %}
+                                <a href="{{ url_for('track_delivery', delivery_id=item.id) }}" class="btn btn-small btn-outline">
+                                    Track
+                                </a>
+                            {% else %}
+                                <small>—</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <h3>No Delivery Requests Yet</h3>
+            <p>Delivery requests submitted by companies will appear here.</p>
+            <a href="{{ url_for('admin_new_order') }}" class="btn btn-primary">Create First Order</a>
+        </div>
+        {% endif %}
+    </div>
+
+</section>
+{% endblock %}

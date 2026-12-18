@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Deliveries | LogiRoute{% endblock %}
+
+{% block content %}
+<section class="dashboard-page">
+
+    <div class="dashboard-header">
+        <div>
+            <p class="section-label">ADMIN PANEL</p>
+            <h1>Orders &amp; Assignment</h1>
+            <p class="muted-text">
+                Review delivery requests, assign vehicles and drivers, and update shipment progress.
+            </p>
+        </div>
+
+        <div class="header-actions">
+            <a href="{{ url_for('admin_new_order') }}" class="btn btn-primary">
+                + New Order
+            </a>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">
+                &larr; Dashboard
+            </a>
+        </div>
+    </div>
+
+    <div class="content-card">
+        <div class="card-heading">
+            <div>
+                <h2>All Delivery Requests</h2>
+                <p class="muted-text">
+                    Approve pending requests by assigning an available vehicle and driver.
+                </p>
+            </div>
+
+            <span class="count-badge">
+                {{ requests_list|length }} Requests
+            </span>
+        </div>
+
+        {% if requests_list %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Company</th>
+                        <th>Pickup</th>
+                        <th>Destination</th>
+                        <th>Goods &amp; Load</th>
+                        <th>Priority</th>
+                        <th>Schedule</th>
+                        <th>Status</th>
+                        <th>Assigned Resources</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in requests_list %}
+                    <tr>
+                        <td><span class="id-pill">#{{ item.id }}</span></td>
+
+                        <td>
+                            <strong>{{ item.company_name }}</strong>
+                            <small>{{ item.company_email }}</small>
+                        </td>
+
+                        <td>{{ item.pickup_address }}</td>
+
+                        <td>{{ item.delivery_address }}</td>
+
+                        <td>
+                            <strong>{{ item.goods_description }}</strong>
+                            <small class="tabular">
+                                {{ item.weight_kg or 0 }} kg &middot; {{ item.volume_m3 or 0 }} m³
+                            </small>
+                        </td>
+
+                        <td>
+                            <span class="status-badge priority-{{ (item.priority or 'Normal')|lower }}">
+                                {{ item.priority or "Normal" }}
+                            </span>
+                        </td>
+
+                        <td class="tabular">
+                            <div><strong>Req:</strong> {{ item.requested_date or "—" }}</div>
+                            <small><strong>Due:</strong> {{ item.delivery_deadline or "—" }}</small>
+                        </td>
+
+                        <td>
+                            <span class="status-badge status-{{ item.status|lower|replace(' ', '-') }}">
+                                {{ item.status }}
+                            </span>
+                            {% if delay_label(item) %}
+                                <span class="delay-pill">{{ delay_label(item) }}</span>
+                            {% endif %}
+
+                            {% if item.rejection_reason %}
+                                <small>
+                                    <strong>Reason:</strong> {{ item.rejection_reason }}
+                                </small>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if item.vehicle_number %}
+                                <div><strong>{{ item.vehicle_number }}</strong></div>
+                                {% if item.assigned_vehicle_type %}
+                                    <small>{{ item.assigned_vehicle_type }}</small>
+                                {% endif %}
+                            {% else %}
+                                <small>No vehicle assigned</small>
+                            {% endif %}
+
+                            <div style="margin-top: 8px;">
+                                {% if item.driver_name %}
+                                    <div><strong>{{ item.driver_name }}</strong></div>
+                                    {% if item.driver_phone %}
+                                        <small>{{ item.driver_phone }}</small>
+                                    {% endif %}
+                                {% else %}
+                                    <small>No driver assigned</small>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <td class="request-actions">
+                            {% if item.status == "Pending" %}
+                                <form method="POST" action="{{ url_for('accept_request', request_id=item.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                    <label for="vehicle-{{ item.id }}">Vehicle</label>
+                                    <select id="vehicle-{{ item.id }}" name="vehicle_id" required>
+                                        <option value="">Choose vehicle</option>
+                                        {% for vehicle in available_vehicles %}
+                                            <option value="{{ vehicle.id }}">
+                                                {{ vehicle.registration_number }} - {{ vehicle.vehicle_type }}
+                                                ({{ vehicle.weight_capacity_kg }} kg / {{ vehicle.volume_capacity_m3 }} m³)
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <label for="driver-{{ item.id }}">Driver</label>
+                                    <select id="driver-{{ item.id }}" name="driver_id" required>
+                                        <option value="">Choose driver</option>
+                                        {% for driver in available_drivers %}
+                                            <option value="{{ driver.id }}">{{ driver.name }}</option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <button
+                                        type="submit"
+                                        class="btn btn-small btn-primary"
+                                        {% if not available_vehicles or not available_drivers %}disabled{% endif %}
+                                    >
+                                        Accept &amp; Assign
+                                    </button>
+
+                                    {% if not available_vehicles %}
+                                        <small>No available vehicles.</small>
+                                    {% endif %}
+                                    {% if not available_drivers %}
+                                        <small>No available drivers.</small>
+                                    {% endif %}
+                                </form>
+
+                                <hr>
+
+                                <form method="POST" action="{{ url_for('reject_request', request_id=item.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <label for="reason-{{ item.id }}">Reject Request</label>
+                                    <textarea
+                                        id="reason-{{ item.id }}"
+                                        name="rejection_reason"
+                                        rows="2"
+                                        placeholder="Reason for rejection"
+                                        required
+                                    ></textarea>
+                                    <button type="submit" class="btn btn-small btn-danger-outline">
+                                        Reject Request
+                                    </button>
+                                </form>
+
+                            {% elif item.status == "Confirmed" %}
+                                <a href="{{ url_for('track_delivery', delivery_id=item.id) }}" class="btn btn-small btn-outline" style="width:100%; margin-bottom:10px;">
+                                    Map &amp; Pin Points
+                                </a>
+                                <form method="POST" action="{{ url_for('update_request', request_id=item.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <label for="status-{{ item.id }}">Update Status</label>
+                                    <select id="status-{{ item.id }}" name="status" required>
+                                        <option value="In Transit">In Transit</option>
+                                        <option value="Cancelled">Cancelled</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-small btn-primary">
+                                        Update Status
+                                    </button>
+                                </form>
+
+                            {% elif item.status == "In Transit" %}
+                                <a href="{{ url_for('track_delivery', delivery_id=item.id) }}" class="btn btn-small btn-outline" style="width:100%; margin-bottom:10px;">
+                                    Track Package Map
+                                </a>
+                                <form method="POST" action="{{ url_for('update_request', request_id=item.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <label for="status-{{ item.id }}">Update Status</label>
+                                    <select id="status-{{ item.id }}" name="status" required>
+                                        <option value="Delivered">Delivered</option>
+                                        <option value="Cancelled">Cancelled</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-small btn-primary">
+                                        Update Status
+                                    </button>
+                                </form>
+
+                            {% elif item.status == "Delivered" %}
+                                <a href="{{ url_for('track_delivery', delivery_id=item.id) }}" class="btn btn-small btn-outline" style="width:100%; margin-bottom:6px;">
+                                    View Map
+                                </a>
+                                <small>Completed</small>
+                            {% else %}
+                                <small>No further actions.</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📦</div>
+            <h3>No Delivery Requests Found</h3>
+            <p>Delivery requests submitted by companies will appear here.</p>
+        </div>
+        {% endif %}
+    </div>
+
+</section>
+{% endblock %}

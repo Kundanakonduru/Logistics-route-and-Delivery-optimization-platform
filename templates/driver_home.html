@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}My Deliveries | LogiRoute{% endblock %}
+
+{% block content %}
+{% set assigned_count = deliveries|selectattr('status', 'equalto', 'Confirmed')|list|length %}
+{% set transit_count = deliveries|selectattr('status', 'equalto', 'In Transit')|list|length %}
+{% set done_count = deliveries|selectattr('status', 'equalto', 'Delivered')|list|length %}
+
+<section class="dashboard-page">
+
+    <div class="dashboard-header">
+        <div>
+            <p class="section-label">DRIVER PORTAL</p>
+            <h1>My Deliveries</h1>
+            <p class="muted-text">
+                Review assigned routes and update live delivery progress.
+            </p>
+        </div>
+
+        <span class="count-badge">{{ deliveries|length }} Assigned Trips</span>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <p>Ready to Start</p>
+            <h2>{{ assigned_count }}</h2>
+            <span>Confirmed trips waiting for dispatch</span>
+        </div>
+
+        <div class="stat-card accent-purple">
+            <p>In Transit</p>
+            <h2>{{ transit_count }}</h2>
+            <span>Currently on delivery</span>
+        </div>
+
+        <div class="stat-card accent-green">
+            <p>Completed</p>
+            <h2>{{ done_count }}</h2>
+            <span>Delivered shipments</span>
+        </div>
+    </div>
+
+    {% if deliveries %}
+        <div class="driver-cards-grid">
+            {% for d in deliveries %}
+            <article class="driver-card">
+                <div>
+                    <div class="driver-card-head" style="margin-bottom: 14px;">
+                        <span class="id-pill">#{{ d.id }}</span>
+                        <span class="status-badge status-{{ d.status|lower|replace(' ', '-') }}">
+                            {{ d.status }}
+                        </span>
+                    </div>
+
+                    {% if delay_label(d) %}
+                        <div style="margin-bottom: 12px;">
+                            <span class="delay-pill">{{ delay_label(d) }}</span>
+                        </div>
+                    {% endif %}
+
+                    <div class="driver-route-box">
+                        <div class="route-point">
+                            <span class="route-dot pickup" aria-hidden="true"></span>
+                            <div>
+                                <small class="muted-text" style="display:block; font-size:11px; text-transform:uppercase; font-weight:700;">Pickup</small>
+                                <strong>{{ d.pickup_address }}</strong>
+                            </div>
+                        </div>
+                        <div class="route-point">
+                            <span class="route-dot dropoff" aria-hidden="true"></span>
+                            <div>
+                                <small class="muted-text" style="display:block; font-size:11px; text-transform:uppercase; font-weight:700;">Destination</small>
+                                <strong>{{ d.delivery_address }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="driver-card-meta" style="margin-top: 12px;">
+                        <span class="tabular"><strong>Deadline:</strong> {{ d.delivery_deadline or '—' }}</span>
+                        {% if d.goods_description %}
+                            <span>{{ d.goods_description }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 6px;">
+                    <a href="{{ url_for('track_delivery', delivery_id=d.id) }}" class="btn btn-outline full">
+                        Track &amp; View Map
+                    </a>
+                    {% if d.status in ['Confirmed', 'In Transit'] %}
+                    <form method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="delivery_id" value="{{ d.id }}">
+                        <button type="submit" class="btn btn-primary full">
+                            {{ 'Start Trip' if d.status == 'Confirmed' else 'Mark Delivered' }}
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="content-card">
+            <div class="empty-state">
+                <div class="empty-icon">🚚</div>
+                <h3>No Deliveries Assigned</h3>
+                <p>When an administrator assigns a delivery to you, it will appear here.</p>
+            </div>
+        </div>
+    {% endif %}
+
+</section>
+{% endblock %}

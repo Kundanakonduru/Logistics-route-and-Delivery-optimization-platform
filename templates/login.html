@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | LogiRoute{% endblock %}
+
+{% block content %}
+<section class="auth-layout">
+
+    <!-- Left Section -->
+    <div class="auth-aside">
+        <a class="brand brand-light" href="{{ url_for('landing') }}">
+            <span class="brand-mark">L</span>
+            LogiRoute
+        </a>
+
+        <div>
+            <div class="eyebrow light-eyebrow">WELCOME BACK</div>
+
+            {% if role == 'admin' %}
+                <h1>
+                    Keep Every Delivery<br>
+                    <span>Under Control.</span>
+                </h1>
+                <p>
+                    Sign in to review company shipment requests, assign fleet resources,
+                    and optimize delivery routes across your network.
+                </p>
+            {% else %}
+                <h1>
+                    Your Deliveries,<br>
+                    <span>All in One Place.</span>
+                </h1>
+                <p>
+                    Sign in to submit delivery requests, monitor dispatch assignments,
+                    and track shipment progress in real time.
+                </p>
+            {% endif %}
+        </div>
+
+        <a class="back-link light-back" href="{{ url_for('landing') }}">
+            ← Back to role selection
+        </a>
+    </div>
+
+    <!-- Right Section -->
+    <div class="auth-main">
+        <div class="auth-card">
+            <div class="form-symbol" aria-hidden="true">
+                {% if role == 'admin' %}
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                {% else %}
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/>
+                    </svg>
+                {% endif %}
+            </div>
+
+            <h2>{{ title }}</h2>
+
+            {% if role == 'admin' %}
+                <p class="form-subtitle">
+                    Enter your administrator credentials to access the operations console.
+                </p>
+            {% else %}
+                <p class="form-subtitle">
+                    Welcome back! Enter your company account details to continue.
+                </p>
+            {% endif %}
+
+            <form method="POST" class="form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <label for="email">Email Address</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="name@company.com"
+                    autocomplete="email"
+                    required
+                >
+
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <div class="form-row right">
+                    <a href="{{ url_for('forgot_password', role=role) }}">
+                        Forgot Password?
+                    </a>
+                </div>
+
+                <button type="submit" class="btn btn-primary full">
+                    Sign In <span aria-hidden="true">→</span>
+                </button>
+            </form>
+
+            {% if role == 'user' %}
+                <div class="switch-auth">
+                    Don't have a company account?
+                    <a href="{{ url_for('register') }}">Register Here</a>
+                </div>
+            {% else %}
+                <div class="switch-auth">
+                    Admin accounts are provisioned by the system administrator.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+</section>
+{% endblock %}
